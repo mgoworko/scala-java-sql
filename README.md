@@ -1,0 +1,61 @@
+# scala-java-sql
+
+`java.sql` and `javax.sql` for Scala Native and Scala.js, which don't have these packages. JDBC drivers and libraries
+written for the JVM can be compiled and linked with it.
+
+| Artifact | Contents | Platforms |
+|---|---|---|
+| `io.github.mgoworko::scala-java-sql` | the whole `java.sql`, `javax.sql.DataSource` and `CommonDataSource` | Scala Native 0.5, Scala.js 1 |
+| `io.github.mgoworko::scala-jdbc-base` | `io.github.mgoworko.jdbc.Unsupported*`, base classes for authors of drivers | JVM, Scala Native 0.5, Scala.js 1 |
+
+The artifacts are built with Scala 3.3 LTS, so every later Scala 3 can use them. They are not published yet.
+
+## Usage
+
+```scala
+libraryDependencies += "io.github.mgoworko" %%% "scala-java-sql" % "0.1.0-SNAPSHOT"
+```
+
+There is no driver here. `java.sql` can be on the classpath only once, so this library can't be used together with
+another implementation, such as [scala-native-jdbc](https://github.com/lolgab/scala-native-jdbc).
+
+- **Compiling** goes against `java.sql` of the JDK. The artifact has only the files for the linker.
+- **Drivers on Scala Native** are found by `DriverManager` if they are enabled as service providers:
+  `nativeConfig ~= (_.withServiceProviders(Map("java.sql.Driver" -> Seq("org.example.Driver"))))`.
+- **Drivers on Scala.js** have to be registered with `DriverManager.registerDriver`.
+- **Time zones** other than UTC need `scala-java-time-tzdb`.
+
+### Writing a driver
+
+Extend the classes of `scala-jdbc-base` and override what the driver supports. The other methods throw
+`SQLFeatureNotSupportedException`.
+
+```scala
+final class MyConnection extends io.github.mgoworko.jdbc.UnsupportedConnection {
+  override def createStatement(): java.sql.Statement = ...
+}
+```
+
+## Differences from the JDK
+
+- There is no `SQLPermission`, and `DriverManager` has no `getLogStream` and `setLogStream`.
+- `DriverManager.drivers()` can't be linked on Scala.js, which has no `java.util.stream`. Use `getDrivers()`.
+- `javax.sql` has only `DataSource` and `CommonDataSource`.
+
+## Development
+
+```bash
+sbt "all testsJVM/test testsNative/test testsJS/test"
+```
+
+Scala Native needs clang (`export LLVM_BIN=/usr/lib/llvm-18/bin` if it isn't on the `PATH`), Scala.js needs Node.js.
+The tests on the JVM run against `java.sql` of the JDK, so they check that both behave in the same way.
+
+- `JAVA_HOME=<JDK 21> scripts/check-api.py` lists public members of the JDK's `java.sql` which are missing here.
+- The interfaces are generated from the signatures of the JDK, see `codegen/GenSqlStubs.scala`. No code of OpenJDK is
+  used: classes are written from the Java SE documentation.
+- `SCALA_NATIVE_VERSION`, `SCALA_VERSION` and `MUNIT_VERSION` select other versions for the build.
+
+## License
+
+[Apache License 2.0](LICENSE)
