@@ -63,6 +63,14 @@ The tests on the JVM run against `java.sql` of the JDK, so they check that both 
 - `MAVEN_REPO=<directory> sbt publish` writes the artifacts to a static Maven repository.
 - `SCALA_NATIVE_VERSION`, `SCALA_VERSION` and `MUNIT_VERSION` select other versions for the build.
 
+### Releasing
+
+1. Set `version` in `build.sbt` and in this file, and push it to `main`.
+2. Push a tag with the same version: `git tag -a v0.1.0-M1 -m "0.1.0-M1" && git push origin v0.1.0-M1`.
+3. When the tests have passed, approve the job in the environment `release`.
+
+The workflow then adds the artifacts to [mgoworko/maven](https://github.com/mgoworko/maven) and creates a release.
+
 ## License
 
 [Apache License 2.0](LICENSE)

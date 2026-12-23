@@ -1,0 +1,52 @@
+name: Release
+
+# Runs for a tag such as v0.1.0-M1 and waits for an approval in the environment "release" before it publishes.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  # Only this job has access to the deploy key. It publishes what CI has built and runs no build itself.
+  publish:
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - name: Check that the tag is on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)
+          [[ $status == identical || $status == behind ]] || { echo "::error::The tag is not on main"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: mgoworko/maven
+          ref: main
+          ssh-key: ${{ secrets.MAVEN_DEPLOY_KEY }}
+          path: maven
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: maven
+          path: artifacts
+      - name: Add the artifacts to the Maven repository
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          maven/add.sh artifacts "${GITHUB_REPOSITORY#*/}" "${GITHUB_REF_NAME#v}"
+          git -C maven push origin HEAD:main
+      - name: Create the release on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --prerelease
