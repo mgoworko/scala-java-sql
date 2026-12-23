@@ -32,20 +32,20 @@ jobs:
           [[ $status == identical || $status == behind ]] || { echo "::error::The tag is not on main"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: mgoworko/maven
+          repository: mgoworko/artifacts
           ref: main
-          ssh-key: ${{ secrets.MAVEN_DEPLOY_KEY }}
-          path: maven
+          ssh-key: ${{ secrets.ARTIFACTS_DEPLOY_KEY }}
+          path: artifacts
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: maven
-          path: artifacts
-      - name: Add the artifacts to the Maven repository
+          name: artifacts
+          path: built
+      - name: Add the artifacts to mgoworko/artifacts
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          maven/add.sh artifacts "${GITHUB_REPOSITORY#*/}" "${GITHUB_REF_NAME#v}"
-          git -C maven push origin HEAD:main
+          artifacts/add.sh built "${GITHUB_REPOSITORY#*/}" "${GITHUB_REF_NAME#v}"
+          git -C artifacts push origin HEAD:main
       - name: Create the release on GitHub
         env:
           GH_TOKEN: ${{ github.token }}

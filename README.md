@@ -18,9 +18,11 @@ their own, not on Maven Central.
 ## Usage
 
 ```scala
-resolvers += "mgoworko" at "https://mgoworko.github.io/maven/"
-libraryDependencies += "io.github.mgoworko" %%% "scala-java-sql" % "0.1.0-M1"
+resolvers += "mgoworko" at "https://mgoworko.github.io/artifacts/"
+libraryDependencies += "io.github.mgoworko" %%% "scala-java-sql" % "<version>"
 ```
+
+The versions are in the [releases](https://github.com/mgoworko/scala-java-sql/releases).
 
 There is no driver here. `java.sql` can be on the classpath only once, so this library can't be used together with
 another implementation, such as [scala-native-jdbc](https://github.com/lolgab/scala-native-jdbc).
@@ -60,16 +62,17 @@ The tests on the JVM run against `java.sql` of the JDK, so they check that both 
 - `JAVA_HOME=<JDK 21> scripts/check-api.py` lists public members of the JDK's `java.sql` which are missing here.
 - The interfaces are generated from the signatures of the JDK, see `codegen/GenSqlStubs.scala`. No code of OpenJDK is
   used: classes are written from the Java SE documentation.
-- `MAVEN_REPO=<directory> sbt publish` writes the artifacts to a static Maven repository.
+- `ARTIFACTS_DIR=<directory> sbt publish` writes the artifacts to a directory.
 - `SCALA_NATIVE_VERSION`, `SCALA_VERSION` and `MUNIT_VERSION` select other versions for the build.
 
 ### Releasing
 
-1. Set `version` in `build.sbt` and in this file, and push it to `main`.
-2. Push a tag with the same version: `git tag -a v0.1.0-M1 -m "0.1.0-M1" && git push origin v0.1.0-M1`.
-3. When the tests have passed, approve the job in the environment `release`.
+The version comes from the tag, there is nothing to change in the build. Without a tag it is `0.1.0-SNAPSHOT`.
 
-The workflow then adds the artifacts to [mgoworko/maven](https://github.com/mgoworko/maven) and creates a release.
+1. Push a tag of a commit on `main`: `git tag -a v0.1.0-M1 -m "0.1.0-M1" && git push origin v0.1.0-M1`.
+2. When the tests have passed, approve the job in the environment `release`.
+
+The workflow then adds the artifacts to [mgoworko/artifacts](https://github.com/mgoworko/artifacts) and creates a release.
 
 ## License
 

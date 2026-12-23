@@ -48,9 +48,11 @@ jobs:
           java-version: 21
           cache: sbt
       - uses: sbt/setup-sbt@9491e4c02f17d1c7117b88ca1d882a6eb61c1895 # v1
-      - run: MAVEN_REPO="$RUNNER_TEMP/maven" sbt publish
+      - run: ARTIFACTS_DIR="$RUNNER_TEMP/artifacts" sbt publish
+        env:
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: maven
-          path: ${{ runner.temp }}/maven
+          name: artifacts
+          path: ${{ runner.temp }}/artifacts
           if-no-files-found: error
