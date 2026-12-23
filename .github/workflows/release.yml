@@ -1,4 +1,5 @@
 name: Release
+run-name: Release ${{ github.ref_name }}
 
 # Runs for a tag such as v0.1.0-M1 and waits for an approval in the environment "release" before it publishes.
 on:
@@ -15,9 +16,42 @@ jobs:
   ci:
     uses: ./.github/workflows/ci.yml
 
+  # Shown on the page of the run, where the approval is given
+  summary:
+    name: What will be published
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: artifacts
+          path: built
+      - name: Describe the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repository=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY
+          previous=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName --jq '.[0].tagName // ""')
+          {
+            echo "## ${GITHUB_REPOSITORY#*/} ${GITHUB_REF_NAME#v}"
+            echo
+            echo "- Tag: [$GITHUB_REF_NAME]($repository/tree/$GITHUB_REF_NAME), pushed by $GITHUB_ACTOR"
+            echo "- Commit: [${GITHUB_SHA:0:7}]($repository/commit/$GITHUB_SHA)"
+            if [[ -n $previous ]]; then
+              echo "- [Changes since $previous]($repository/compare/$previous...$GITHUB_REF_NAME)"
+            fi
+            echo "- Goes to: https://mgoworko.github.io/artifacts/"
+            echo
+            echo "| Artifact | Version |"
+            echo "|---|---|"
+            (cd built && find . -name '*.pom' | sort | awk -F/ '{ print "| `" $(NF-2) "` | " $(NF-1) " |" }')
+          } >> "$GITHUB_STEP_SUMMARY"
+
   # Only this job has access to the deploy key. It publishes what CI has built and runs no build itself.
   publish:
-    needs: ci
+    name: Publish ${{ github.ref_name }}
+    needs: [ci, summary]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: release
