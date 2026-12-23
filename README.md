@@ -1,5 +1,7 @@
 # scala-java-sql
 
+[![CI](https://github.com/mgoworko/scala-java-sql/actions/workflows/ci.yml/badge.svg)](https://github.com/mgoworko/scala-java-sql/actions/workflows/ci.yml)
+
 `java.sql` and `javax.sql` for Scala Native and Scala.js, which don't have these packages. JDBC drivers and libraries
 written for the JVM can be compiled and linked with it.
 
@@ -8,12 +10,16 @@ written for the JVM can be compiled and linked with it.
 | `io.github.mgoworko::scala-java-sql` | the whole `java.sql`, `javax.sql.DataSource` and `CommonDataSource` | Scala Native 0.5, Scala.js 1 |
 | `io.github.mgoworko::scala-jdbc-base` | `io.github.mgoworko.jdbc.Unsupported*`, base classes for authors of drivers | JVM, Scala Native 0.5, Scala.js 1 |
 
-The artifacts are built with Scala 3.3 LTS, so every later Scala 3 can use them. They are not published yet.
+The artifacts are built with Scala 3.3 LTS, so every later Scala 3 can use them.
+
+**Experimental:** these are milestones, and anything may change between them. They are published in a repository of
+their own, not on Maven Central.
 
 ## Usage
 
 ```scala
-libraryDependencies += "io.github.mgoworko" %%% "scala-java-sql" % "0.1.0-SNAPSHOT"
+resolvers += "mgoworko" at "https://mgoworko.github.io/maven/"
+libraryDependencies += "io.github.mgoworko" %%% "scala-java-sql" % "0.1.0-M1"
 ```
 
 There is no driver here. `java.sql` can be on the classpath only once, so this library can't be used together with
@@ -54,6 +60,7 @@ The tests on the JVM run against `java.sql` of the JDK, so they check that both 
 - `JAVA_HOME=<JDK 21> scripts/check-api.py` lists public members of the JDK's `java.sql` which are missing here.
 - The interfaces are generated from the signatures of the JDK, see `codegen/GenSqlStubs.scala`. No code of OpenJDK is
   used: classes are written from the Java SE documentation.
+- `MAVEN_REPO=<directory> sbt publish` writes the artifacts to a static Maven repository.
 - `SCALA_NATIVE_VERSION`, `SCALA_VERSION` and `MUNIT_VERSION` select other versions for the build.
 
 ## License

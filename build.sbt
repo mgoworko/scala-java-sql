@@ -1,10 +1,24 @@
 // Built with Scala 3.3 LTS, so that every later Scala 3 can use the artifacts
 ThisBuild / scalaVersion  := sys.env.getOrElse("SCALA_VERSION", "3.3.7")
 ThisBuild / organization  := "io.github.mgoworko"
-ThisBuild / version       := "0.1.0-SNAPSHOT"
+ThisBuild / version       := "0.1.0-M1"
 ThisBuild / versionScheme := Some("early-semver")
 ThisBuild / licenses      := Seq("Apache-2.0" -> url("https://www.apache.org/licenses/LICENSE-2.0"))
+ThisBuild / homepage      := Some(url("https://github.com/mgoworko/scala-java-sql"))
+ThisBuild / scmInfo := Some(
+  ScmInfo(url("https://github.com/mgoworko/scala-java-sql"), "scm:git:https://github.com/mgoworko/scala-java-sql.git")
+)
+ThisBuild / developers := List(Developer("mgoworko", "Michał Goworko", "", url("https://github.com/mgoworko")))
 ThisBuild / scalacOptions ++= Seq("-deprecation", "-feature", "-unchecked")
+
+// `MAVEN_REPO=<directory> sbt publish` writes a static Maven repository
+ThisBuild / publishTo := sys.env.get("MAVEN_REPO").map(directory => MavenCache("static", file(directory)))
+
+val published = Def.settings(
+  // Resolvers from the settings of the user would get into the POM
+  pomIncludeRepository                   := { _ => false },
+  Compile / packageDoc / publishArtifact := false
+)
 
 val scalaJavaTimeVersion = "2.6.0"
 val munitVersion         = sys.env.getOrElse("MUNIT_VERSION", "1.2.1")
@@ -28,6 +42,7 @@ lazy val javaSql = crossProject(NativePlatform, JSPlatform)
   .crossType(CrossType.Full)
   .in(file("java-sql"))
   .settings(
+    published,
     name        := "scala-java-sql",
     description := "java.sql and javax.sql for Scala Native and Scala.js",
     libraryDependencies += "io.github.cquiroz" %%% "scala-java-time" % scalaJavaTimeVersion,
@@ -43,6 +58,7 @@ lazy val jdbcBase = crossProject(JVMPlatform, NativePlatform, JSPlatform)
   .crossType(CrossType.Full)
   .in(file("jdbc-base"))
   .settings(
+    published,
     name        := "scala-jdbc-base",
     description := "Base classes for JDBC drivers, with every method unsupported"
   )
