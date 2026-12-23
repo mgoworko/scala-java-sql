@@ -25,7 +25,14 @@ jobs:
         with:
           distribution: corretto
           java-version: 21
-          cache: sbt
+      # Every platform has libraries of its own, so a cache shared by the jobs would miss most of them
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.cache/coursier
+            ~/.sbt/boot
+          key: sbt-${{ matrix.platform }}-${{ hashFiles('**/*.sbt', 'project/build.properties') }}
+          restore-keys: sbt-${{ matrix.platform }}-
       - uses: sbt/setup-sbt@9491e4c02f17d1c7117b88ca1d882a6eb61c1895 # v1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: matrix.platform == 'JS'
@@ -46,7 +53,13 @@ jobs:
         with:
           distribution: corretto
           java-version: 21
-          cache: sbt
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.cache/coursier
+            ~/.sbt/boot
+          key: sbt-publish-${{ hashFiles('**/*.sbt', 'project/build.properties') }}
+          restore-keys: sbt-publish-
       - uses: sbt/setup-sbt@9491e4c02f17d1c7117b88ca1d882a6eb61c1895 # v1
       - run: ARTIFACTS_DIR="$RUNNER_TEMP/artifacts" sbt publish
         env:
