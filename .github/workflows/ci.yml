@@ -10,6 +10,9 @@ on:
 permissions:
   contents: read
 
+env:
+  SBT_OPTS: -Dsun.net.client.defaultConnectTimeout=30000 -Dsun.net.client.defaultReadTimeout=30000 # no limits by default
+
 jobs:
   test:
     name: Test on ${{ matrix.platform }}
@@ -34,6 +37,14 @@ jobs:
           key: sbt-${{ matrix.platform }}-${{ hashFiles('**/*.sbt', 'project/build.properties') }}
           restore-keys: sbt-${{ matrix.platform }}-
       - uses: sbt/setup-sbt@9491e4c02f17d1c7117b88ca1d882a6eb61c1895 # v1
+      # The launcher waits for a stalled connection without a limit, so it gets a limit and is started again
+      - name: Download sbt
+        run: |
+          for attempt in 1 2 3 4; do
+            timeout -k 5 90 sbt exit && exit 0
+            echo "::warning::sbt did not start in attempt $attempt"
+          done
+          exit 1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: matrix.platform == 'JS'
         with:
@@ -61,6 +72,14 @@ jobs:
           key: sbt-publish-${{ hashFiles('**/*.sbt', 'project/build.properties') }}
           restore-keys: sbt-publish-
       - uses: sbt/setup-sbt@9491e4c02f17d1c7117b88ca1d882a6eb61c1895 # v1
+      # The launcher waits for a stalled connection without a limit, so it gets a limit and is started again
+      - name: Download sbt
+        run: |
+          for attempt in 1 2 3 4; do
+            timeout -k 5 90 sbt exit && exit 0
+            echo "::warning::sbt did not start in attempt $attempt"
+          done
+          exit 1
       - run: ARTIFACTS_DIR="$RUNNER_TEMP/artifacts" sbt publish
         env:
           RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
